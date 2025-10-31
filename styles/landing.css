@@ -1,0 +1,22 @@
+.landing-container {
+  text-align: center;
+  padding: 100px 20px;
+}
+
+.landing-title {
+  font-size: 3rem;
+  font-weight: bold;
+}
+
+.landing-subtitle {
+  color: #aaa;
+  margin: 10px 0 30px;
+}
+
+.get-started-btn {
+  padding: 10px 30px;
+  background: white;
+  color: black;
+  border-radius: 8px;
+  font-weight: bold;
+}

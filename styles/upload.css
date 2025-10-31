@@ -1,0 +1,51 @@
+.upload-form-container {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.upload-form {
+  background: #181818;
+  padding: 2rem;
+  border-radius: 12px;
+  max-width: 400px;
+  width: 100%;
+}
+
+.upload-form input {
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+}
+
+.upload-form button {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  background: #0070f3;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.link-box {
+  margin-top: 1rem;
+  text-align: center;
+}
+.leaflet-control-geocoder {
+  background: #000 !important;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 4px;
+}
+
+.leaflet-control-geocoder-form input {
+  background: #111 !important;
+  color: white !important;
+  border: 1px solid #444 !important;
+  border-radius: 4px;
+}

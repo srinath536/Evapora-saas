@@ -1,0 +1,58 @@
+.login-container {
+  max-width: 400px;
+  margin: 80px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+input {
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid #333;
+  background: #222;
+  color: white;
+}
+
+button {
+  padding: 10px;
+  border-radius: 5px;
+  background: #00bcd4;
+  color: white;
+  font-weight: bold;
+}
+
+.toggle-auth {
+  text-align: center;
+  cursor: pointer;
+  color: #aaa;
+}
+.google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #fff;
+  color: #000;
+  border: none;
+  border-radius: 5px;
+  padding: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.google-btn:hover {
+  background: #eaeaea;
+}
+
+.google-icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 600px) {
+  .login-container {
+    margin: 50px 20px;
+  }
+}

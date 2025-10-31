@@ -1,0 +1,81 @@
+.navbar {
+  width: 100%;
+  background-color: #000;
+  color: #fff;
+  display: flex;
+  justify-content: center; /* Center all content */
+  align-items: center;
+  padding: 14px 40px;
+  border-bottom: 1px solid #222;
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  gap: 30px; /* spacing between logo and nav links */
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fff;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.logo:hover {
+  color: #aaa;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav-btn {
+  color: #fff;
+  text-decoration: none;
+  border: 1px solid #444;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: 0.3s;
+  background: transparent;
+  font-size: 0.95rem;
+}
+
+.nav-btn:hover {
+  background: #111;
+  border-color: #666;
+}
+
+.logout-btn {
+  background: none;
+  color: #fff;
+  border: 1px solid #666;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+  font-size: 0.95rem;
+}
+
+.logout-btn:hover {
+  border-color: #fff;
+  background: #111;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 20px;
+  }
+
+  .nav-right {
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

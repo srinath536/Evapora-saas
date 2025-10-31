@@ -1,0 +1,102 @@
+body {
+  background-color: #000;
+  color: #fff;
+  font-family: "Inter", sans-serif;
+}
+
+.dashboard-container {
+  max-width: 900px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: white;
+}
+
+.upload-form,
+.file-table {
+  width: 100%;
+  margin-top: 20px;
+  background: #111;
+  border: 1px solid #333;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.upload-form input,
+button {
+  display: block;
+  width: 100%;
+  background: #000;
+  color: #fff;
+  border: 1px solid #444;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+
+button {
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #222;
+}
+
+.generate-btn {
+  background: none;
+  border: 1px solid white;
+  padding: 10px 15px;
+  color: white;
+  margin-bottom: 20px;
+}
+
+.file-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.file-table th,
+.file-table td {
+  padding: 10px;
+  border-bottom: 1px solid #333;
+  text-align: left;
+}
+
+.file-table th {
+  background: #111;
+  color: #bbb;
+}
+
+.file-table td a {
+  color: white;
+  text-decoration: underline;
+}
+
+.active {
+  color: #00ff7f; /* green for active */
+}
+
+.expired {
+  color: #ff4c4c; /* red for expired */
+}
+
+.generated-link {
+  margin-top: 20px;
+  text-align: center;
+  color: white;
+}
+
+.back-btn {
+  background: none;
+  border: 1px solid #666;
+  color: #ccc;
+}
+
+.back-btn:hover {
+  border-color: white;
+}
