@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { auth, db } from "@/lib/firebaseClient";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { createGeoFence } from "@/lib/geoUtils";
-import "@/styles/dashboard.css";
+import "@/styles/upload.css";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
-// Dynamically import Leaflet only on the client
+// Dynamically import Leaflet map client-side only
 const LeafletMapWithSearch = dynamic(() => import("../../components/LeafletMapWithSearch"), {
   ssr: false,
 });
@@ -22,13 +22,14 @@ export default function UploadPage() {
   const [lon, setLon] = useState<number | null>(null);
   const [radius, setRadius] = useState<number | "">("");
   const [link, setLink] = useState("");
+  const [uploading, setUploading] = useState(false);
   const router = useRouter();
 
-  // ✅ Upload logic
   const handleUpload = async () => {
     const user = auth.currentUser;
-    if (!file || !user) return alert("Missing file or not logged in.");
+    if (!file || !user) return alert("Please select a file and make sure you're logged in.");
 
+    setUploading(true);
     const fileID = `${Date.now()}_${file.name}`;
     const reader = new FileReader();
 
@@ -55,80 +56,90 @@ export default function UploadPage() {
       });
 
       setLink(`${window.location.origin}/file/${fileID}`);
+      setUploading(false);
     };
 
     reader.readAsDataURL(file);
   };
 
   return (
-    <div
-      className="dashboard-container"
-      style={{ color: "white", backgroundColor: "black", minHeight: "100vh" }}
-    >
-      <h2>🧾 Generate a Secure File Link</h2>
+    <div className="upload-page-container">
+      <div className="upload-card">
+        <h2 className="upload-title">🧾 Generate Secure File Link</h2>
 
-      <div className="upload-form">
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
-        />
-        <input
-          type="datetime-local"
-          value={expiry}
-          onChange={(e) => setExpiry(e.target.value)}
-        />
-        <input
-          type="number"
-          value={maxViews}
-          onChange={(e) => setMaxViews(Number(e.target.value))}
-          placeholder="Max views (optional)"
-        />
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Optional password"
-        />
-
-        {/* 🌍 Map Section */}
-        <div className="geo-section" style={{ marginTop: "20px" }}>
-          <LeafletMapWithSearch
-            radius={radius}
-            setLat={setLat}
-            setLon={setLon}
-            lat={lat}
-            lon={lon}
+        <div className="upload-fields">
+          <label>Choose File</label>
+          <input
+            type="file"
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
           />
 
+          <label>Expiry Time</label>
+          <input
+            type="datetime-local"
+            value={expiry}
+            onChange={(e) => setExpiry(e.target.value)}
+          />
+
+          <label>Max Views (optional)</label>
           <input
             type="number"
-            value={radius}
-            onChange={(e) => setRadius(Number(e.target.value))}
-            placeholder="Radius in km (optional)"
-            style={{ marginTop: "10px" }}
+            value={maxViews}
+            onChange={(e) => setMaxViews(Number(e.target.value))}
+            placeholder="e.g. 3"
           />
+
+          <label>Password (optional)</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Set a password"
+          />
+
+          <label>Geo-fence Radius (km)</label>
+          <div className="geo-container">
+            <LeafletMapWithSearch
+              radius={radius}
+              setLat={setLat}
+              setLon={setLon}
+              lat={lat}
+              lon={lon}
+            />
+            <input
+              type="number"
+              value={radius}
+              onChange={(e) => setRadius(Number(e.target.value))}
+              placeholder="Radius in km"
+            />
+          </div>
         </div>
 
-        <button onClick={handleUpload} className="white-btn">
-          Generate Link
-        </button>
-        <button className="white-btn" onClick={() => router.push("/dashboard")}>
-          ⬅ Back to Dashboard
-        </button>
-      </div>
-
-      {link && (
-        <p className="generated-link" style={{ marginTop: "20px" }}>
-          ✅ Link generated:{" "}
-          <a
-            href={link}
-            target="_blank"
-            style={{ color: "white", textDecoration: "underline" }}
+        <div className="upload-actions">
+          <button
+            onClick={handleUpload}
+            className="upload-btn"
+            disabled={uploading}
           >
-            {link}
-          </a>
-        </p>
-      )}
+            {uploading ? "Uploading..." : "Generate Link"}
+          </button>
+          <button
+            className="secondary-btn"
+            onClick={() => router.push("/dashboard")}
+          >
+            ⬅ Back to Dashboard
+          </button>
+        </div>
+
+        {link && (
+          <div className="link-section">
+            <p>✅ Your Link:</p>
+            <a href={link} target="_blank" className="generated-link">
+              {link}
+            </a>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

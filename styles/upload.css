@@ -1,51 +1,159 @@
-.upload-form-container {
-  margin-top: 2rem;
+body {
+  background-color: #000;
+  color: #fff;
+  font-family: "Inter", sans-serif;
+  letter-spacing: 0.2px;
+}
+
+/* ====== PAGE CONTAINER ====== */
+.upload-page-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+  background: radial-gradient(circle at top left, #0a0a0a, #000);
+}
+
+/* ====== UPLOAD CARD ====== */
+.upload-card {
+  background: rgba(18, 18, 18, 0.9);
+  backdrop-filter: blur(15px);
+  border: 1px solid #1f1f1f;
+  padding: 2.5rem;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 700px; /* Wider container */
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.05);
+  animation: fadeIn 0.6s ease;
+}
+
+/* ====== TITLE ====== */
+.upload-title {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 1.8rem;
+  letter-spacing: 0.5px;
+  background: linear-gradient(to right, #00c6ff, #0072ff);
+  -webkit-background-clip: text; /* Safari & old Chrome */
+  background-clip: text; /* Standard property */
+  color: transparent;;
+}
+
+/* ====== FIELDS ====== */
+.upload-fields label {
+  font-size: 0.9rem;
+  color: #aaa;
+  display: block;
+  margin-top: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.upload-fields input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #2a2a2a;
+  background: #121212;
+  color: #fff;
+  font-size: 0.95rem;
+  transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+.upload-fields input:focus {
+  border-color: #00b4d8;
+  box-shadow: 0 0 6px rgba(0, 180, 216, 0.4);
+  outline: none;
+}
+
+/* ====== GEO MAP SECTION ====== */
+.geo-container {
+  margin-top: 0.8rem;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 10px;
 }
 
-.upload-form {
-  background: #181818;
-  padding: 2rem;
-  border-radius: 12px;
-  max-width: 400px;
-  width: 100%;
+.leaflet-container {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #222;
+  height: 220px;
 }
 
-.upload-form input {
-  width: 100%;
-  margin: 10px 0;
-  padding: 10px;
-  border-radius: 8px;
+/* ====== BUTTONS ====== */
+.upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 1.8rem;
+}
+
+.upload-btn {
+  background: linear-gradient(135deg, #0070f3, #00b4d8);
   border: none;
-}
-
-.upload-form button {
-  width: 100%;
-  padding: 10px;
-  border-radius: 8px;
-  border: none;
-  background: #0070f3;
+  border-radius: 10px;
   color: white;
+  padding: 12px;
   font-size: 1rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.25s ease;
 }
 
-.link-box {
-  margin-top: 1rem;
+.upload-btn:hover {
+  background: linear-gradient(135deg, #0a84ff, #48cae4);
+  transform: translateY(-1px);
+  box-shadow: 0 0 10px rgba(0, 180, 216, 0.5);
+}
+
+.secondary-btn {
+  background: transparent;
+  border: 1px solid #2a2a2a;
+  color: #ccc;
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.secondary-btn:hover {
+  background: #111;
+  color: white;
+}
+
+/* ====== LINK SECTION ====== */
+.link-section {
   text-align: center;
-}
-.leaflet-control-geocoder {
-  background: #000 !important;
-  border: 1px solid #333;
-  border-radius: 6px;
-  padding: 4px;
+  margin-top: 2rem;
+  border-top: 1px solid #222;
+  padding-top: 1.2rem;
 }
 
-.leaflet-control-geocoder-form input {
-  background: #111 !important;
-  color: white !important;
-  border: 1px solid #444 !important;
-  border-radius: 4px;
+.generated-link {
+  display: inline-block;
+  color: #00b4d8;
+  text-decoration: none;
+  word-break: break-all;
+  font-size: 0.95rem;
+  transition: color 0.2s ease;
+}
+
+.generated-link:hover {
+  color: #48cae4;
+  text-decoration: underline;
+}
+
+/* ====== ANIMATION ====== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
