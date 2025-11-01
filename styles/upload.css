@@ -23,7 +23,7 @@ body {
   padding: 2.5rem;
   border-radius: 16px;
   width: 100%;
-  max-width: 700px; /* Wider container */
+  max-width: 720px;
   box-shadow: 0 0 40px rgba(255, 255, 255, 0.05);
   animation: fadeIn 0.6s ease;
 }
@@ -33,14 +33,14 @@ body {
   text-align: center;
   font-size: 1.8rem;
   font-weight: 600;
-  color: #fff;
   margin-bottom: 1.8rem;
   letter-spacing: 0.5px;
   background: linear-gradient(to right, #00c6ff, #0072ff);
-  -webkit-background-clip: text; /* Safari & old Chrome */
-  background-clip: text; /* Standard property */
-  color: transparent;;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
+
 /* ===== RESET BUTTON ===== */
 .top-bar {
   display: flex;
@@ -63,36 +63,70 @@ body {
   color: #fff;
 }
 
-/* ===== FILE INFO ===== */
-.file-input-container {
+/* ===== FILE UPLOAD CUSTOM FIELD ===== */
+.custom-file-upload {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  border: 1px dashed #333;
+  background: #0f0f0f;
+  border-radius: 10px;
+  padding: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
 }
 
+.custom-file-upload:hover {
+  border-color: #00b4d8;
+  background: #121212;
+}
+
+.custom-file-upload input {
+  display: none;
+}
+
+.custom-file-upload span {
+  color: #aaa;
+  font-size: 0.95rem;
+}
+
+.custom-file-upload .browse-text {
+  color: #00b4d8;
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+/* ===== FILE INFO ===== */
 .file-info {
-  margin-top: 0.5rem;
+  margin-top: 1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: #121212;
   border: 1px solid #2a2a2a;
   border-radius: 8px;
-  padding: 8px 10px;
-  width: 100%;
+  padding: 10px 14px;
 }
 
 .file-info span {
   color: #bbb;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .remove-file-btn {
   background: transparent;
   color: #f44336;
   border: none;
-  font-size: 1rem;
+  font-size: 1.1rem;
   cursor: pointer;
+  transition: 0.2s;
+}
+
+.remove-file-btn:hover {
+  transform: scale(1.2);
+  color: #ff5f5f;
 }
 
 /* ===== LINK BOX ===== */
@@ -137,7 +171,7 @@ body {
   animation: fadeIn 0.4s ease;
 }
 
-/* ====== FIELDS ====== */
+/* ===== FIELDS ===== */
 .upload-fields label {
   font-size: 0.9rem;
   color: #aaa;
@@ -163,7 +197,7 @@ body {
   outline: none;
 }
 
-/* ====== GEO MAP SECTION ====== */
+/* ===== GEO MAP SECTION ===== */
 .geo-container {
   margin-top: 0.8rem;
   display: flex;
@@ -178,7 +212,7 @@ body {
   height: 220px;
 }
 
-/* ====== BUTTONS ====== */
+/* ===== BUTTONS ===== */
 .upload-actions {
   display: flex;
   flex-direction: column;
@@ -219,29 +253,7 @@ body {
   color: white;
 }
 
-/* ====== LINK SECTION ====== */
-.link-section {
-  text-align: center;
-  margin-top: 2rem;
-  border-top: 1px solid #222;
-  padding-top: 1.2rem;
-}
-
-.generated-link {
-  display: inline-block;
-  color: #00b4d8;
-  text-decoration: none;
-  word-break: break-all;
-  font-size: 0.95rem;
-  transition: color 0.2s ease;
-}
-
-.generated-link:hover {
-  color: #48cae4;
-  text-decoration: underline;
-}
-
-/* ====== ANIMATION ====== */
+/* ===== ANIMATION ===== */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -251,4 +263,110 @@ body {
     opacity: 1;
     transform: translateY(0);
   }
+}
+/* ===== Password Field ===== */
+.password-container {
+  position: relative;
+}
+
+.password-container input {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.eye-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #aaa;
+  transition: color 0.2s;
+}
+
+.eye-icon:hover {
+  color: #00b4d8;
+}
+
+/* ===== Max Views Dropdown ===== */
+.maxviews-dropdown {
+  width: 100%;
+  background: #121212;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: #fff;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  appearance: none;
+  cursor: pointer;
+}
+
+.maxviews-dropdown:hover {
+  border-color: #00b4d8;
+}
+
+/* ===== Expiry Modal ===== */
+.custom-set-btn {
+  background: #121212;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: #00b4d8;
+  padding: 10px;
+  cursor: pointer;
+  width: 100%;
+  transition: 0.3s;
+}
+
+.custom-set-btn:hover {
+  background: #1a1a1a;
+  border-color: #00b4d8;
+}
+
+.expiry-display {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: #bbb;
+  text-align: left;
+}
+
+/* ===== MODAL OVERLAY ===== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10, 10, 10, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+  backdrop-filter: blur(10px);
+}
+
+.modal-card {
+  background: #0f0f0f;
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid #222;
+  width: 90%;
+  max-width: 400px;
+  box-shadow: 0 0 20px rgba(0, 180, 216, 0.2);
+  animation: fadeIn 0.3s ease;
+}
+
+.modal-card h3 {
+  color: #00b4d8;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.modal-card input[type="datetime-local"] {
+  width: 100%;
+  background: #121212;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: #fff;
+  padding: 10px 12px;
+  margin-bottom: 1.5rem;
 }
