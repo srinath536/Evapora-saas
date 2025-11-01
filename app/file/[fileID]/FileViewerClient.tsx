@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { db } from "@/lib/firebaseClient";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { isViewerInside } from "@/lib/geoUtils";
+import { isViewerInside, convertFirestoreToPolygon } from "@/lib/geoUtils";
 
 interface FileData {
   fileID: string;
@@ -65,44 +65,47 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     fetchMeta();
   }, [fileID]);
 
-  // ✅ Geofence check (with reliable promise handling)
-  const verifyGeoFence = (polygon: any) => {
-  if (!polygon) return true;
+  // ✅ Geofence verification with proper polygon conversion
+  const verifyGeoFence = (geoFencePolygon: any) => {
+    if (!geoFencePolygon) return true; // No restriction → allow access
 
-  return new Promise<boolean>((resolve) => {
-    if (typeof window === "undefined" || !navigator.geolocation) {
-      console.warn("⚠ Geolocation not supported in this environment.");
-      alert("Your browser doesn't support location access.");
-      return resolve(false);
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        console.log("✅ Viewer location fetched:", pos.coords);
-        const inside = isViewerInside(
-          pos.coords.latitude,
-          pos.coords.longitude,
-          polygon
-        );
-        console.log("Inside polygon?", inside);
-        resolve(inside);
-      },
-      (err) => {
-        console.error("❌ Failed to get viewer location:", err);
-        alert(
-          "Could not fetch your location. Please enable location access and refresh the page."
-        );
-        resolve(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
+    return new Promise<boolean>((resolve) => {
+      if (typeof window === "undefined" || !navigator.geolocation) {
+        console.warn("⚠ Geolocation not supported.");
+        alert("Your browser doesn't support location access.");
+        return resolve(false);
       }
-    );
-  });
-};
 
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          console.log("✅ Viewer location fetched:", pos.coords);
+
+          // Convert Firestore-safe polygon back into GeoJSON
+          const polygon = convertFirestoreToPolygon(geoFencePolygon);
+
+          if (!polygon) {
+            console.warn("⚠ Invalid polygon format.");
+            return resolve(true);
+          }
+
+          const inside = isViewerInside(
+            pos.coords.latitude,
+            pos.coords.longitude,
+            polygon
+          );
+
+          console.log("Inside polygon?", inside);
+          resolve(inside);
+        },
+        (err) => {
+          console.error("❌ Failed to get viewer location:", err);
+          alert("Could not fetch your location. Please enable location access and refresh the page.");
+          resolve(false);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+  };
 
   // ✅ Validate password, geofence, and increment view
   const handleAccess = async () => {
