@@ -22,7 +22,9 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [enteredPassword, setEnteredPassword] = useState("");
+  const [geoError, setGeoError] = useState(false);
 
+  // Fetch file metadata
   useEffect(() => {
     const fetchMeta = async () => {
       try {
@@ -34,13 +36,12 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
           const data = snap.data() as FileData;
           let status = "active";
 
-          // ✅ Expiry check
+          // Expiry and view limits check
           if (data.expiryTime && new Date(data.expiryTime) < new Date()) {
             status = "expired";
             await updateDoc(docRef, { status });
           }
 
-          // ✅ Max views check
           if (data.maxViews && data.viewCount && data.viewCount >= data.maxViews) {
             status = "expired";
             await updateDoc(docRef, { status });
@@ -48,7 +49,7 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
 
           setMeta({ ...data, status });
 
-          // ✅ Load file data from localStorage
+          // Load file data from local storage (for privacy, stored only temporarily)
           const stored = localStorage.getItem(decodedID);
           if (stored) setFileData(stored);
           else console.warn("⚠ No file data found in localStorage.");
@@ -65,52 +66,62 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     fetchMeta();
   }, [fileID]);
 
-  // ✅ Geofence verification with proper polygon conversion
-  const verifyGeoFence = (geoFencePolygon: any) => {
-    if (!geoFencePolygon) return true; // No restriction → allow access
+  // Verify location inside geofence
+  const verifyGeoFence = async (geoFencePolygon: any) => {
+    if (!geoFencePolygon) return true;
 
-    return new Promise<boolean>((resolve) => {
-      if (typeof window === "undefined" || !navigator.geolocation) {
-        console.warn("⚠ Geolocation not supported.");
-        alert("Your browser doesn't support location access.");
-        return resolve(false);
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      alert("⚠ Your browser doesn’t support location services.");
+      return false;
+    }
+
+    try {
+      if (navigator.permissions) {
+        const permission = await navigator.permissions.query({
+          name: "geolocation" as PermissionName,
+        });
+
+        if (permission.state === "denied") {
+          alert("🚫 Location access is denied. Enable it in your browser settings and refresh.");
+          return false;
+        }
       }
 
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          console.log("✅ Viewer location fetched:", pos.coords);
-
-          // Convert Firestore-safe polygon back into GeoJSON
-          const polygon = convertFirestoreToPolygon(geoFencePolygon);
-
-          if (!polygon) {
-            console.warn("⚠ Invalid polygon format.");
-            return resolve(true);
-          }
-
-          const inside = isViewerInside(
-            pos.coords.latitude,
-            pos.coords.longitude,
-            polygon
-          );
-
-          console.log("Inside polygon?", inside);
-          resolve(inside);
-        },
-        (err) => {
-          console.error("❌ Failed to get viewer location:", err);
-          alert("Could not fetch your location. Please enable location access and refresh the page.");
-          resolve(false);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    });
+      return new Promise<boolean>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            console.log("✅ Viewer location:", pos.coords);
+            setGeoError(false);
+            const polygon = convertFirestoreToPolygon(geoFencePolygon);
+            if (!polygon) return resolve(true);
+            const inside = isViewerInside(
+              pos.coords.latitude,
+              pos.coords.longitude,
+              polygon
+            );
+            console.log("Inside polygon?", inside);
+            resolve(inside);
+          },
+          (err) => {
+            console.error("❌ Location error details:", err?.message || err);
+            setGeoError(true);
+            alert("Could not get your location. Please allow location access and try again.");
+            resolve(false);
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    } catch (e) {
+      console.error("Error checking geolocation permission:", e);
+      setGeoError(true);
+      alert("Location access failed. Please check your browser settings.");
+      return false;
+    }
   };
 
-  // ✅ Validate password, geofence, and increment view
+  // Access handler
   const handleAccess = async () => {
     if (!meta) return;
-
     if (meta.password && meta.password !== enteredPassword) {
       alert("Incorrect password ❌");
       return;
@@ -122,7 +133,6 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
       return;
     }
 
-    // ✅ Increment view count
     const decodedID = decodeURIComponent(fileID);
     const docRef = doc(db, "files", decodedID);
     const newViews = (meta.viewCount ?? 0) + 1;
@@ -132,6 +142,17 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     setAuthorized(true);
   };
 
+  // Retry location button
+  const handleRetryLocation = async () => {
+    if (!meta) return;
+    const inside = await verifyGeoFence(meta.geoFencePolygon);
+    if (inside) {
+      setGeoError(false);
+      await handleAccess();
+    }
+  };
+
+  // UI conditions
   if (loading)
     return <p style={{ color: "white", textAlign: "center" }}>Loading file data...</p>;
   if (!meta)
@@ -150,39 +171,28 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
       }}
     >
       <h2>📄 {meta.fileName}</h2>
-      <p>
-        Status:{" "}
-        {meta.status === "expired" ? (
-          <span style={{ color: "red" }}>Expired</span>
-        ) : (
-          "Active"
-        )}
-      </p>
+      <p>Status: {meta.status === "expired" ? "Expired ❌" : "Active ✅"}</p>
       <p>Views: {meta.viewCount ?? 0}</p>
       <p>Max Views: {meta.maxViews ?? "Unlimited"}</p>
-      {meta.expiryTime && (
-        <p>Expires: {new Date(meta.expiryTime).toLocaleString()}</p>
-      )}
+      {meta.expiryTime && <p>Expires: {new Date(meta.expiryTime).toLocaleString()}</p>}
 
       {!authorized ? (
         <div style={{ marginTop: "2rem" }}>
           {meta.password && (
-            <>
-              <input
-                type="password"
-                placeholder="Enter password"
-                value={enteredPassword}
-                onChange={(e) => setEnteredPassword(e.target.value)}
-                style={{
-                  padding: "8px",
-                  borderRadius: "5px",
-                  border: "1px solid white",
-                  background: "black",
-                  color: "white",
-                  marginRight: "10px",
-                }}
-              />
-            </>
+            <input
+              type="password"
+              placeholder="Enter password"
+              value={enteredPassword}
+              onChange={(e) => setEnteredPassword(e.target.value)}
+              style={{
+                padding: "8px",
+                borderRadius: "5px",
+                border: "1px solid white",
+                background: "black",
+                color: "white",
+                marginRight: "10px",
+              }}
+            />
           )}
           <button
             onClick={handleAccess}
@@ -197,6 +207,25 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
           >
             Unlock File 🔓
           </button>
+
+          {/* Retry button appears if geolocation failed */}
+          {geoError && (
+            <div style={{ marginTop: "20px" }}>
+              <button
+                onClick={handleRetryLocation}
+                style={{
+                  padding: "10px 20px",
+                  border: "1px solid white",
+                  borderRadius: "8px",
+                  background: "transparent",
+                  color: "white",
+                  cursor: "pointer",
+                }}
+              >
+                Try Again 🔁
+              </button>
+            </div>
+          )}
         </div>
       ) : fileData ? (
         <iframe

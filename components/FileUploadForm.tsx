@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import "../styles/upload.css";
-import { createGeoFence } from "../lib/geoUtils"
 
 export default function FileUploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
-  const [expiry, setExpiry] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
+  const [expiryTime, setExpiryTime] = useState("");
   const [maxViews, setMaxViews] = useState(1);
   const [radius, setRadius] = useState(1);
   const [link, setLink] = useState("");
@@ -18,6 +18,10 @@ export default function FileUploadForm() {
     if (!file) return alert("Please select a file");
 
     setUploading(true);
+
+    const expiry = expiryDate && expiryTime
+      ? new Date(`${expiryDate}T${expiryTime}`).toISOString()
+      : "";
 
     const formData = new FormData();
     formData.append("file", file);
@@ -48,11 +52,22 @@ export default function FileUploadForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <input
-          type="datetime-local"
-          value={expiry}
-          onChange={(e) => setExpiry(e.target.value)}
-        />
+
+        <div className="date-time-inputs">
+          <label>Expiry Date:</label>
+          <input
+            type="date"
+            value={expiryDate}
+            onChange={(e) => setExpiryDate(e.target.value)}
+          />
+          <label>Expiry Time:</label>
+          <input
+            type="time"
+            value={expiryTime}
+            onChange={(e) => setExpiryTime(e.target.value)}
+          />
+        </div>
+
         <input
           type="number"
           placeholder="Max views"

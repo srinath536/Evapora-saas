@@ -23,7 +23,21 @@ export default function UploadPage() {
   const [radius, setRadius] = useState<number | "">("");
   const [link, setLink] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
   const router = useRouter();
+
+  // ✅ Reset all fields
+  const resetAll = () => {
+    setFile(null);
+    setExpiry("");
+    setMaxViews("");
+    setPassword("");
+    setLat(null);
+    setLon(null);
+    setRadius("");
+    setLink("");
+    setMessage("");
+  };
 
   const handleUpload = async () => {
     const user = auth.currentUser;
@@ -38,9 +52,7 @@ export default function UploadPage() {
       localStorage.setItem(fileID, base64);
 
       const geoFencePolygon =
-        lat && lon && radius
-          ? createGeoFence(lat, lon, Number(radius))
-          : null;
+        lat && lon && radius ? createGeoFence(lat, lon, Number(radius)) : null;
 
       await setDoc(doc(db, "files", fileID), {
         fileID,
@@ -57,22 +69,49 @@ export default function UploadPage() {
 
       setLink(`${window.location.origin}/file/${fileID}`);
       setUploading(false);
+      setMessage("✅ Link generated successfully!");
+      setTimeout(() => setMessage(""), 3000); // Message fades after 3s
     };
 
     reader.readAsDataURL(file);
   };
 
+  // ✅ Copy to clipboard
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(link);
+    setMessage("📋 Link copied to clipboard!");
+    setTimeout(() => setMessage(""), 2000);
+  };
+
   return (
     <div className="upload-page-container">
       <div className="upload-card">
+        <div className="top-bar">
+          <button className="reset-btn" onClick={resetAll}>
+            🔄 Reset
+          </button>
+        </div>
+
         <h2 className="upload-title">🧾 Generate Secure File Link</h2>
 
         <div className="upload-fields">
           <label>Choose File</label>
-          <input
-            type="file"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-          />
+          <div className="file-input-container">
+            <input
+              type="file"
+              id="fileInput"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              disabled={!!file}
+            />
+            {file && (
+              <div className="file-info">
+                <span>{file.name}</span>
+                <button className="remove-file-btn" onClick={() => setFile(null)}>
+                  ✖
+                </button>
+              </div>
+            )}
+          </div>
 
           <label>Expiry Time</label>
           <input
@@ -116,13 +155,26 @@ export default function UploadPage() {
         </div>
 
         <div className="upload-actions">
-          <button
-            onClick={handleUpload}
-            className="upload-btn"
-            disabled={uploading}
-          >
-            {uploading ? "Uploading..." : "Generate Link"}
-          </button>
+          {!link ? (
+            <button
+              onClick={handleUpload}
+              className="upload-btn"
+              disabled={uploading}
+            >
+              {uploading ? "Uploading..." : "Generate Link"}
+            </button>
+          ) : (
+            <button
+              className="upload-btn"
+              onClick={() => {
+                copyToClipboard();
+                window.open(link, "_blank");
+              }}
+            >
+              Share It 🔗
+            </button>
+          )}
+
           <button
             className="secondary-btn"
             onClick={() => router.push("/dashboard")}
@@ -131,12 +183,22 @@ export default function UploadPage() {
           </button>
         </div>
 
+        {message && <p className="message-popup">{message}</p>}
+
         {link && (
           <div className="link-section">
             <p>✅ Your Link:</p>
-            <a href={link} target="_blank" className="generated-link">
-              {link}
-            </a>
+            <div className="link-box">
+              <input
+                type="text"
+                value={link}
+                readOnly
+                className="generated-link-input"
+              />
+              <button className="copy-btn" onClick={copyToClipboard}>
+                📋 Copy
+              </button>
+            </div>
           </div>
         )}
       </div>
