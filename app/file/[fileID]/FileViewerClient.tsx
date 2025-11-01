@@ -65,24 +65,44 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     fetchMeta();
   }, [fileID]);
 
-  // ✅ Geofence check (if exists)
+  // ✅ Geofence check (with reliable promise handling)
   const verifyGeoFence = (polygon: any) => {
-    if (!polygon) return true;
-    return new Promise<boolean>((resolve) => {
-      if (!navigator.geolocation) return resolve(false);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const inside = isViewerInside(
-            pos.coords.latitude,
-            pos.coords.longitude,
-            polygon
-          );
-          resolve(inside);
-        },
-        () => resolve(false)
-      );
-    });
-  };
+  if (!polygon) return true;
+
+  return new Promise<boolean>((resolve) => {
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      console.warn("⚠ Geolocation not supported in this environment.");
+      alert("Your browser doesn't support location access.");
+      return resolve(false);
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        console.log("✅ Viewer location fetched:", pos.coords);
+        const inside = isViewerInside(
+          pos.coords.latitude,
+          pos.coords.longitude,
+          polygon
+        );
+        console.log("Inside polygon?", inside);
+        resolve(inside);
+      },
+      (err) => {
+        console.error("❌ Failed to get viewer location:", err);
+        alert(
+          "Could not fetch your location. Please enable location access and refresh the page."
+        );
+        resolve(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  });
+};
+
 
   // ✅ Validate password, geofence, and increment view
   const handleAccess = async () => {
@@ -95,7 +115,7 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
 
     const inside = await verifyGeoFence(meta.geoFencePolygon);
     if (!inside) {
-      alert("You are outside the allowed viewing region ❌");
+      alert("🚫 You are outside the allowed viewing region.");
       return;
     }
 
