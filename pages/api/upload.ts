@@ -1,65 +1,69 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import fs from "fs";
-import path from "path";
 import formidable from "formidable";
-import { v4 as uuidv4 } from "uuid";
-import { createGeoFence } from "../../lib/geoUtils";
+import fs from "fs";
 import { db } from "../../lib/firebaseClient";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { authorizeB2, getUploadUrl, uploadToB2 } from "../../lib/b2Utils";
 
-export const config = {
-  api: { bodyParser: false },
-};
+export const config = { api: { bodyParser: false } };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "POST") return res.status(405).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
 
   const form = formidable({ multiples: false });
 
   form.parse(req, async (err, fields, files) => {
-    if (err) return res.status(500).json({ error: "Upload error" });
+    if (err) {
+      console.error("❌ Form parsing failed:", err);
+      return res.status(500).json({ error: "File parsing failed" });
+    }
 
-    const uploaded = files.file;
-    if (!uploaded) return res.status(400).json({ error: "No file uploaded" });
+    const file = Array.isArray(files.file) ? files.file[0] : files.file;
+    if (!file) return res.status(400).json({ error: "No file uploaded" });
 
-    const file = Array.isArray(uploaded) ? uploaded[0] : uploaded;
-
+    // Generate unique file ID and read buffer (base64 text blob)
     const fileID = `${Date.now()}_${file.originalFilename}`;
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+    const buffer = fs.readFileSync(file.filepath);
 
-    const newFilePath = path.join(uploadDir, `${fileID}`);
-    fs.copyFileSync(file.filepath, newFilePath);
+    try {
+      // Step 1: Authorize & get upload URL
+      const { apiUrl, authToken, downloadUrl } = await authorizeB2();
+      const { uploadUrl, authorizationToken } = await getUploadUrl(apiUrl, authToken);
 
-    // Extract metadata
-    const expiryTime = fields.expiry?.[0] || null;
-    const maxViews = Number(fields.maxViews?.[0]) || null;
-    const password = fields.password?.[0] || null;
-    const lat = fields.lat?.[0];
-    const lon = fields.lon?.[0];
-    const radius = Number(fields.radius?.[0]) || null;
+      // Step 2: Upload the file (now base64-encoded text, safe for transport)
+      await uploadToB2(uploadUrl, authorizationToken, fileID, buffer);
 
-    // Optional geofence
-    const geoFencePolygon =
-      lat && lon && radius
-        ? createGeoFence(parseFloat(lat), parseFloat(lon), radius)
-        : null;
+      // Step 3: Store metadata in Firestore
+      const expiryTime = fields.expiry?.[0] || null;
+      const maxViews = Number(fields.maxViews?.[0]) || null;
+      const password = fields.password?.[0] || null;
 
-    const metadata = {
-      fileID,
-      fileName: file.originalFilename,
-      filePath: `/uploads/${fileID}`,
-      expiryTime,
-      maxViews,
-      password,
-      geoFencePolygon,
-      status: "active",
-      createdAt: serverTimestamp(),
-    };
+      const metadata = {
+        fileID,
+        fileName: file.originalFilename,
+        fileUrl: `${downloadUrl}/file/${process.env.B2_BUCKET_NAME}/${encodeURIComponent(fileID)}`,
+        expiryTime: expiryTime || null,
+        maxViews: maxViews || null,
+        password: password ? true : false, // Don't store actual password, just flag
+        status: "active",
+        storage: "Backblaze B2",
+        createdAt: serverTimestamp(),
+      };
 
-    // ✅ Save to Firestore with same ID
-    await setDoc(doc(db, "files", fileID), metadata);
+      await setDoc(doc(db, "files", fileID), metadata);
 
-    res.status(200).json({ link: `/file/${fileID}` });
+      console.log("✅ File uploaded successfully:", fileID);
+      res.status(200).json({ success: true, fileID });
+    } catch (e: any) {
+      console.error("❌ Upload error:", e);
+      res.status(500).json({ error: e.message || "Upload failed" });
+    } finally {
+      // Optional: cleanup temporary file
+      try {
+        fs.unlinkSync(file.filepath);
+      } catch (cleanupErr) {
+        console.warn("⚠️ Temp file cleanup failed:", cleanupErr);
+      }
+    }
   });
 }

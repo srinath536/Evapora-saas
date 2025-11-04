@@ -15,7 +15,7 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     await signOut(auth);  
-    router.push("/"); // Redirect to home
+    router.push("/"); 
   };
 
   return (

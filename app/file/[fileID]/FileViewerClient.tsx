@@ -8,6 +8,7 @@ import { isViewerInside, convertFirestoreToPolygon } from "@/lib/geoUtils";
 interface FileData {
   fileID: string;
   fileName: string;
+  fileUrl: string;
   expiryTime?: string | null;
   maxViews?: number | null;
   viewCount?: number;
@@ -15,6 +16,31 @@ interface FileData {
   geoFencePolygon?: any;
   status?: string;
 }
+
+// --- AES-256 decryption helper ---
+// --- AES-256 decryption helper ---
+async function decryptFile(blob: Blob, password: string) {
+  const combined = new Uint8Array(await blob.arrayBuffer());
+  const iv = combined.slice(0, 12);
+  const encrypted = combined.slice(12);
+
+  // Derive same 256-bit key as encryption
+  const pwUtf8 = new TextEncoder().encode(password);
+  const pwHash = await crypto.subtle.digest("SHA-256", pwUtf8);
+
+  const key = await crypto.subtle.importKey("raw", pwHash, { name: "AES-GCM" }, false, ["decrypt"]);
+
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encrypted
+  );
+
+  return new Blob([decrypted]);
+}
+
+
+  
 
 export default function FileViewerClient({ fileID }: { fileID: string }) {
   const [meta, setMeta] = useState<FileData | null>(null);
@@ -24,40 +50,26 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
   const [enteredPassword, setEnteredPassword] = useState("");
   const [geoError, setGeoError] = useState(false);
 
-  // Fetch file metadata
+  // Fetch metadata
   useEffect(() => {
     const fetchMeta = async () => {
       try {
         const decodedID = decodeURIComponent(fileID);
-        const docRef = doc(db, "files", decodedID);
-        const snap = await getDoc(docRef);
+        const snap = await getDoc(doc(db, "files", decodedID));
+        if (!snap.exists()) throw new Error("File not found");
+        const data = snap.data() as FileData;
 
-        if (snap.exists()) {
-          const data = snap.data() as FileData;
-          let status = "active";
+        // Expiry / view count check
+        let status = "active";
+        if (data.expiryTime && new Date(data.expiryTime) < new Date()) status = "expired";
+        if (data.maxViews && data.viewCount && data.viewCount >= data.maxViews) status = "expired";
 
-          // Expiry and view limits check
-          if (data.expiryTime && new Date(data.expiryTime) < new Date()) {
-            status = "expired";
-            await updateDoc(docRef, { status });
-          }
+        if (status !== data.status)
+          await updateDoc(doc(db, "files", decodedID), { status });
 
-          if (data.maxViews && data.viewCount && data.viewCount >= data.maxViews) {
-            status = "expired";
-            await updateDoc(docRef, { status });
-          }
-
-          setMeta({ ...data, status });
-
-          // Load file data from local storage (for privacy, stored only temporarily)
-          const stored = localStorage.getItem(decodedID);
-          if (stored) setFileData(stored);
-          else console.warn("⚠ No file data found in localStorage.");
-        } else {
-          console.error("❌ No file found with this ID:", decodedID);
-        }
-      } catch (err) {
-        console.error("Error fetching file metadata:", err);
+        setMeta({ ...data, status });
+      } catch (e) {
+        console.error(e);
       } finally {
         setLoading(false);
       }
@@ -66,118 +78,81 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     fetchMeta();
   }, [fileID]);
 
-  // Verify location inside geofence
+  // GeoFence validation
   const verifyGeoFence = async (geoFencePolygon: any) => {
     if (!geoFencePolygon) return true;
-
-    if (typeof window === "undefined" || !navigator.geolocation) {
-      alert("⚠ Your browser doesn’t support location services.");
-      return false;
-    }
-
-    try {
-      if (navigator.permissions) {
-        const permission = await navigator.permissions.query({
-          name: "geolocation" as PermissionName,
-        });
-
-        if (permission.state === "denied") {
-          alert("🚫 Location access is denied. Enable it in your browser settings and refresh.");
-          return false;
-        }
-      }
-
-      return new Promise<boolean>((resolve) => {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            console.log("✅ Viewer location:", pos.coords);
-            setGeoError(false);
-            const polygon = convertFirestoreToPolygon(geoFencePolygon);
-            if (!polygon) return resolve(true);
-            const inside = isViewerInside(
-              pos.coords.latitude,
-              pos.coords.longitude,
-              polygon
-            );
-            console.log("Inside polygon?", inside);
-            resolve(inside);
-          },
-          (err) => {
-            console.error("❌ Location error details:", err?.message || err);
-            setGeoError(true);
-            alert("Could not get your location. Please allow location access and try again.");
-            resolve(false);
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      });
-    } catch (e) {
-      console.error("Error checking geolocation permission:", e);
-      setGeoError(true);
-      alert("Location access failed. Please check your browser settings.");
-      return false;
-    }
+    return new Promise<boolean>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const polygon = convertFirestoreToPolygon(geoFencePolygon);
+          if (!polygon) return resolve(true);
+          const inside = isViewerInside(pos.coords.latitude, pos.coords.longitude, polygon);
+          resolve(inside);
+        },
+        () => resolve(false),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
   };
 
-  // Access handler
   const handleAccess = async () => {
     if (!meta) return;
+
+    // Password check
     if (meta.password && meta.password !== enteredPassword) {
-      alert("Incorrect password ❌");
+      alert("❌ Incorrect password");
       return;
     }
 
     const inside = await verifyGeoFence(meta.geoFencePolygon);
     if (!inside) {
-      alert("🚫 You are outside the allowed viewing region.");
+      alert("🚫 You are outside the allowed region");
       return;
     }
 
-    const decodedID = decodeURIComponent(fileID);
-    const docRef = doc(db, "files", decodedID);
-    const newViews = (meta.viewCount ?? 0) + 1;
-    await updateDoc(docRef, { viewCount: newViews });
+    try {
+      // Fetch from B2
+      const response = await fetch(meta.fileUrl);
+      const blob = await response.blob();
 
-    setMeta({ ...meta, viewCount: newViews });
-    setAuthorized(true);
-  };
+      // Decrypt if password used
+      const finalBlob = meta.password
+        ? await decryptFile(blob, enteredPassword)
+        : blob;
 
-  // Retry location button
-  const handleRetryLocation = async () => {
-    if (!meta) return;
-    const inside = await verifyGeoFence(meta.geoFencePolygon);
-    if (inside) {
-      setGeoError(false);
-      await handleAccess();
+      const fileUrl = URL.createObjectURL(finalBlob);
+      setFileData(fileUrl);
+
+      // Increment view count
+      const decodedID = decodeURIComponent(fileID);
+      const newViews = (meta.viewCount ?? 0) + 1;
+      await updateDoc(doc(db, "files", decodedID), { viewCount: newViews });
+      setMeta({ ...meta, viewCount: newViews });
+      setAuthorized(true);
+    } catch (e: any) {
+      console.error(e);
+      alert("Failed to load or decrypt file: " + e.message);
     }
   };
 
-  // UI conditions
   if (loading)
     return <p style={{ color: "white", textAlign: "center" }}>Loading file data...</p>;
+
   if (!meta)
-    return <p style={{ color: "red", textAlign: "center" }}>❌ File not found or expired.</p>;
+    return <p style={{ color: "red", textAlign: "center" }}>❌ File not found.</p>;
+
   if (meta.status === "expired")
     return <p style={{ color: "red", textAlign: "center" }}>❌ This file has expired.</p>;
 
   return (
-    <div
-      style={{
-        color: "white",
-        backgroundColor: "black",
-        minHeight: "100vh",
-        padding: "2rem",
-        textAlign: "center",
-      }}
-    >
+    <div style={{ color: "white", backgroundColor: "black", minHeight: "100vh", padding: "2rem" }}>
       <h2>📄 {meta.fileName}</h2>
-      <p>Status: {meta.status === "expired" ? "Expired ❌" : "Active ✅"}</p>
+      <p>Status: {meta.status}</p>
       <p>Views: {meta.viewCount ?? 0}</p>
-      <p>Max Views: {meta.maxViews ?? "Unlimited"}</p>
       {meta.expiryTime && <p>Expires: {new Date(meta.expiryTime).toLocaleString()}</p>}
 
       {!authorized ? (
-        <div style={{ marginTop: "2rem" }}>
+        <div>
           {meta.password && (
             <input
               type="password"
@@ -207,39 +182,14 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
           >
             Unlock File 🔓
           </button>
-
-          {/* Retry button appears if geolocation failed */}
-          {geoError && (
-            <div style={{ marginTop: "20px" }}>
-              <button
-                onClick={handleRetryLocation}
-                style={{
-                  padding: "10px 20px",
-                  border: "1px solid white",
-                  borderRadius: "8px",
-                  background: "transparent",
-                  color: "white",
-                  cursor: "pointer",
-                }}
-              >
-                Try Again 🔁
-              </button>
-            </div>
-          )}
         </div>
       ) : fileData ? (
         <iframe
           src={fileData}
-          style={{
-            width: "100%",
-            height: "80vh",
-            border: "1px solid white",
-            marginTop: "20px",
-          }}
-          title="File Viewer"
+          style={{ width: "100%", height: "80vh", border: "1px solid white", marginTop: "20px" }}
         ></iframe>
       ) : (
-        <p style={{ color: "gray" }}>⚠ File data not available.</p>
+        <p style={{ color: "gray" }}>⚠ File not found.</p>
       )}
     </div>
   );
