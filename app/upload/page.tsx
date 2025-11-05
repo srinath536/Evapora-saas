@@ -9,31 +9,27 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
-const LeafletMapWithSearch = dynamic(() => import("../../components/LeafletMapWithSearch"), { ssr: false });
+const LeafletMapWithSearch = dynamic(
+  () => import("../../components/LeafletMapWithSearch"),
+  { ssr: false }
+);
 
-// --- AES-256 encryption helper ---
 // --- AES-256 encryption helper ---
 async function encryptFile(file: File, password: string) {
-  // Derive a 256-bit key from password using SHA-256
   const pwUtf8 = new TextEncoder().encode(password);
   const pwHash = await crypto.subtle.digest("SHA-256", pwUtf8);
-
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plain = await file.arrayBuffer();
-
   const key = await crypto.subtle.importKey("raw", pwHash, { name: "AES-GCM" }, false, ["encrypt"]);
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
 
-  // Combine IV + encrypted data → base64
   const combined = new Uint8Array(iv.byteLength + encrypted.byteLength);
   combined.set(iv, 0);
   combined.set(new Uint8Array(encrypted), iv.byteLength);
   const base64Data = btoa(String.fromCharCode(...combined));
 
-  // Return as Blob of base64 text (safe for FormData)
   return new Blob([base64Data], { type: "text/plain" });
 }
-
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -72,7 +68,7 @@ export default function UploadPage() {
     try {
       setUploading(true);
 
-      const fileID = `${Date.now()}_${file.name}`;
+      // Encrypt if password is set
       const blob = password ? await encryptFile(file, password) : file;
 
       const form = new FormData();
@@ -86,17 +82,20 @@ export default function UploadPage() {
         form.append("radius", radius.toString());
       }
 
+      // --- Upload to API ---
       const res = await fetch("/api/upload", { method: "POST", body: form });
       const data = await res.json();
 
       if (!res.ok) throw new Error(data.error || "Upload failed");
 
-      // Save metadata in Firestore
+      const serverFileID = data.fileID;
+
+      // --- Save metadata in Firestore ---
       const geoFencePolygon =
         lat && lon && radius ? createGeoFence(lat, lon, Number(radius)) : null;
 
-      await setDoc(doc(db, "files", fileID), {
-        fileID,
+      await setDoc(doc(db, "files", serverFileID), {
+        fileID: serverFileID,
         creatorUID: user.uid,
         fileName: file.name,
         expiryTime: expiry ? new Date(expiry).toISOString() : null,
@@ -108,7 +107,7 @@ export default function UploadPage() {
         createdAt: serverTimestamp(),
       });
 
-      setLink(`${window.location.origin}/file/${fileID}`);
+      setLink(`${window.location.origin}/file/${serverFileID}`);
       setMessage("✅ Link generated successfully!");
       setTimeout(() => setMessage(""), 3000);
     } catch (err: any) {
@@ -212,7 +211,10 @@ export default function UploadPage() {
               {uploading ? "Encrypting & Uploading..." : "Generate Link"}
             </button>
           ) : (
-            <button className="upload-btn" onClick={() => { copyToClipboard(); window.open(link, "_blank"); }}>
+            <button
+              className="upload-btn"
+              onClick={() => { copyToClipboard(); window.open(link, "_blank"); }}
+            >
               Share It 🔗
             </button>
           )}

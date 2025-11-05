@@ -11,7 +11,8 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.922.0",
     "@turf/turf": "^7.2.0",
-    "axios": "^1.13.1",
+    "axios": "^1.13.2",
+    "bcryptjs": "^3.0.3",
     "fa-icons": "^0.2.0",
     "firebase": "^12.5.0",
     "formidable": "^3.5.4",
