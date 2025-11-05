@@ -1,58 +1,112 @@
+/* Glassy Container */
 .login-container {
   max-width: 400px;
   margin: 80px auto;
+  padding: 40px 30px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 20px;
+  background: rgba(0, 0, 0, 0.6); /* semi-transparent black */
+  backdrop-filter: blur(12px); /* glass effect */
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  transition: all 0.3s ease;
 }
 
-input {
-  padding: 10px;
-  border-radius: 5px;
-  border: 1px solid #333;
-  background: #222;
-  color: white;
-}
-
-button {
-  padding: 10px;
-  border-radius: 5px;
-  background: #00bcd4;
-  color: white;
-  font-weight: bold;
-}
-
-.toggle-auth {
+/* Heading */
+.login-container h2 {
   text-align: center;
-  cursor: pointer;
-  color: #aaa;
+  margin-bottom: 10px;
+  font-size: 28px;
+  letter-spacing: 1px;
+  color: #fff;
 }
+
+/* Inputs */
+input {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 16px;
+  transition: all 0.3s ease;
+}
+
+input:focus {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+}
+
+/* Buttons */
+button {
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+button:not(.google-btn) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+button:not(.google-btn):hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Google Button */
 .google-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  background: #fff;
-  color: #000;
-  border: none;
-  border-radius: 5px;
-  padding: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.3s;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .google-btn:hover {
-  background: #eaeaea;
+  background: rgba(255, 255, 255, 0.15);
 }
 
+/* Google Icon */
 .google-icon {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
+/* Toggle Auth Text */
+.toggle-auth {
+  text-align: center;
+  cursor: pointer;
+  color: #ccc;
+  font-size: 14px;
+  transition: color 0.3s;
+}
+
+.toggle-auth:hover {
+  color: #fff;
+}
+
+/* Responsive */
 @media (max-width: 600px) {
   .login-container {
     margin: 50px 20px;
+    padding: 30px 20px;
+  }
+
+  input,
+  button {
+    font-size: 14px;
+    padding: 12px;
   }
 }
