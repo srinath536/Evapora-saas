@@ -1,9 +1,8 @@
-"use client"; 
+"use client";
 
 import React, { useEffect, useState } from "react";
 import { db } from "@/lib/firebaseClient";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import bcrypt from "bcryptjs";
 
 interface FileData {
   fileID: string;
@@ -14,12 +13,21 @@ interface FileData {
   viewCount?: number;
   password?: string | null;
   status?: string;
+  geoFencePolygon?: {
+    points: { lat: number; lng: number }[];
+  } | null;
 }
 
-export default function FileViewerClient({ fileID }: { fileID: string }) {
+export default function FileViewerClient({
+  fileID,
+  pass,
+}: {
+  fileID: string;
+  pass?: string;
+}) {
   const [meta, setMeta] = useState<FileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [enteredPassword, setEnteredPassword] = useState("");
+  const [enteredPassword, setEnteredPassword] = useState(pass || "");
   const [authorized, setAuthorized] = useState(false);
 
   // 🔹 Fetch metadata from Firestore
@@ -53,25 +61,69 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
     fetchMeta();
   }, [fileID]);
 
-  // 🔐 Handle password + access
+  // 🔹 Point-in-polygon check for geo-fence
+  const isPointInPolygon = (lat: number, lon: number, polygon: { lat: number; lng: number }[]) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const xi = polygon[i].lat, yi = polygon[i].lng;
+      const xj = polygon[j].lat, yj = polygon[j].lng;
+
+      const intersect =
+        (yi > lon) !== (yj > lon) &&
+        lat < ((xj - xi) * (lon - yi)) / (yj - yi) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  // 🔐 Handle password + access + geo-fence
   const handleAccess = async () => {
     if (!meta) return;
 
-    if (meta.password) {
-      const valid = await bcrypt.compare(enteredPassword, meta.password);
-      if (!valid) {
-        alert("❌ Incorrect password");
+    // Password check (plain text)
+    if (meta.password && enteredPassword !== meta.password) {
+      alert("❌ Incorrect password");
+      return;
+    }
+
+    // Geo-fence check
+    if (meta.geoFencePolygon?.points) {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            const inside = isPointInPolygon(latitude, longitude, meta.geoFencePolygon!.points);
+            if (!inside) {
+              alert("❌ You are outside the allowed location");
+              return;
+            } else {
+              proceedDownload();
+            }
+          },
+          () => {
+            alert("❌ Unable to access your location");
+          }
+        );
+        return; // wait for async geolocation
+      } else {
+        alert("❌ Geolocation not supported in your browser");
         return;
       }
     }
 
-    // 👁️ Increment view count
+    proceedDownload(); // if no geo-fence
+  };
+
+  const proceedDownload = async () => {
+    if (!meta) return;
+
+    // Increment view count
     const newViews = (meta.viewCount ?? 0) + 1;
     await updateDoc(doc(db, "files", fileID), { viewCount: newViews });
     setMeta({ ...meta, viewCount: newViews });
     setAuthorized(true);
 
-    // 🔗 Fetch signed URL for download
+    // Fetch signed URL
     const res = await fetch("/api/getSignedUrl", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -80,10 +132,9 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
 
     const data = await res.json();
     if (res.ok && data.signedUrl) {
-      // ✅ Automatically trigger download
       const a = document.createElement("a");
       a.href = data.signedUrl;
-      a.download = meta.fileName; // use original filename
+      a.download = meta.fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -91,6 +142,14 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
       alert("❌ Failed to get download link");
     }
   };
+
+  // Auto-download if password passed
+  useEffect(() => {
+    if (meta && pass && !authorized) {
+      handleAccess();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, pass]);
 
   if (loading)
     return <p style={{ color: "white", textAlign: "center" }}>Loading file data...</p>;
@@ -108,7 +167,7 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
 
       {!authorized && (
         <div>
-          {meta.password && (
+          {meta.password && !pass && (
             <input
               type="password"
               placeholder="Enter password"
@@ -124,20 +183,22 @@ export default function FileViewerClient({ fileID }: { fileID: string }) {
               }}
             />
           )}
-          <button
-            onClick={handleAccess}
-            style={{
-              padding: "10px 20px",
-              border: "1px solid white",
-              borderRadius: "8px",
-              background: "transparent",
-              color: "white",
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-            }}
-          >
-            Unlock & Download 🔓
-          </button>
+          {!pass && (
+            <button
+              onClick={handleAccess}
+              style={{
+                padding: "10px 20px",
+                border: "1px solid white",
+                borderRadius: "8px",
+                background: "transparent",
+                color: "white",
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+              }}
+            >
+              Unlock & Download 🔓
+            </button>
+          )}
         </div>
       )}
     </div>
